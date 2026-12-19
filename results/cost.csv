@@ -1,0 +1,7 @@
+model,params_total,params_trainable,gmacs_256
+LightCDC (frozen),1131298,789506,0.0523
+ShuffleNetV2-0.5 + linear,343842,2050,0.0515
+MobileNetV2 + linear,2226434,2562,0.3912
+EfficientNet-B0 + linear,4010110,2562,0.5021
+GoogLeNet + linear,5601954,2050,1.9557
+LightCDC (scratch),1131298,1131298,0.0523

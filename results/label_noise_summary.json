@@ -1,0 +1,42 @@
+{
+  "oof_accuracy_pct": 85.78,
+  "train_flagged": 1168,
+  "train_total": 21000,
+  "train_flagged_damaged": 618,
+  "train_flagged_non_damaged": 550,
+  "strong_flags_prob_below_0.10": 330,
+  "test_flagged": 52,
+  "test_flagged_judged_wrong": 33,
+  "source_cells": [
+    48,
+    58,
+    66,
+    69
+  ],
+  "note": "strong-flag count (330) from cell 66; audits by one auditor; the AUDIT_RULE sentence in cell 55 was left unedited",
+  "test_flagged_damaged": 38,
+  "test_flagged_non_damaged": 14,
+  "test_ensemble_agreement_pct": 88.55,
+  "test_flagged_by_ensemble_and_all_5_folds": 34,
+  "train_estimated_wrong_labels": {
+    "estimate": 4865,
+    "interval95": [
+      3345,
+      6957
+    ],
+    "among_flagged": 646,
+    "among_unflagged": 4219,
+    "source_cell": 56
+  },
+  "test_estimated_wrong_labels": {
+    "estimate": 382,
+    "interval95": [
+      246,
+      637
+    ],
+    "among_flagged": 33,
+    "among_unflagged": 349,
+    "source_cell": 61
+  },
+  "audit_rule_written": false
+}

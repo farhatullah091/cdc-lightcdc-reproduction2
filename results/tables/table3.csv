@@ -1,0 +1,7 @@
+method,accuracy,F1,delta vs LightCDC,Welch p,params total,params trainable,GMACs@256,mean best epoch
+LightCDC (frozen),87.77 +/- 0.26,87.77 +/- 0.25,,,1131298,789506,0.052,13.4
+ShuffleNetV2-0.5 + linear,86.80 +/- 0.05,86.80 +/- 0.05,-0.97,0.0008,343842,2050,0.052,50.0
+EfficientNet-B0 + linear,86.57 +/- 0.38,86.57 +/- 0.38,-1.2,0.0006,4010110,2562,0.502,20.0
+MobileNetV2 + linear,85.39 +/- 0.18,85.39 +/- 0.18,-2.38,5e-07,2226434,2562,0.391,12.4
+GoogLeNet + linear,81.09 +/- 0.24,81.08 +/- 0.23,-6.68,1e-10,5601954,2050,1.956,23.6
+LightCDC (scratch),86.37 +/- 0.85,86.36 +/- 0.86,-1.4,0.02,1131298,1131298,0.052,10.2

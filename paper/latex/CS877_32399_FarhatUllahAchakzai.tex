@@ -1,0 +1,357 @@
+\documentclass[a4paper,fleqn]{cas-dc}
+\usepackage[authoryear,longnamesfirst]{natbib}
+\usepackage{booktabs,threeparttable,multirow,amsmath,graphicx}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\setcitestyle{round}
+
+\def\tsc#1{\csdef{#1}{\textsc{\lowercase{#1}}\xspace}}
+\newcommand{\pts}{\,pts}
+\newcommand{\pmv}[2]{#1\,$\pm$\,#2}
+
+\begin{document}
+\emergencystretch=2em
+\RenewDocumentCommand\printorcid{}{}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{Reproducing LightCDC: seed variance, label noise and the accuracy ceiling of the CDC benchmark}
+\shortauthors{F.U. Achakzai}
+
+\title[mode=title]{How much of the CDC benchmark can a lightweight model learn? A multi-seed reproduction of LightCDC and an audit of label noise\tnotemark[1]}
+
+\tnotetext[1]{CS877 Artificial Intelligence and Machine Learning, Project Deliverable 3 (Results and Discussion). Reg.\ No.\ 32399. This document is the Results and Discussion section of the planned manuscript; the Introduction, Related Work and Methodology sections are listed in the manuscript plan and will be numbered 1--3, which is why this section is numbered 4.}
+
+\author[1]{Farhat Ullah Achakzai}
+\address[1]{School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), Islamabad, Pakistan}
+
+\begin{abstract}
+LightCDC is a ShuffleNetV2-based model that separates damaged from non-damaged crop photographs. Its authors reported 89.44\% accuracy on the Crop Damage Classification (CDC) benchmark from a single run. We re-ran the released code with five seeds and obtained \pmv{87.77}{0.26}\%, which is 6.5 standard deviations below the reported value. Training from scratch, the setting the paper labels as best, gave only \pmv{86.37}{0.85}\%. Under one shared protocol, LightCDC still beat four other lightweight backbones by 1.0 to 6.7 points, at 0.05 GMACs per image. In contrast, removing, relabelling or down-weighting the training images flagged by Confident Learning gave no gain over removing the same number at random. In blind audits, the auditor disagreed with 63.5\% of the 52 flagged test labels. However, the auditor also disagreed with 23.1\% of matched unflagged labels. Moreover, the flagged images hold about one fifth of every model's errors. Differences of about one point on CDC therefore cannot be resolved from single runs on the current test labels.
+\end{abstract}
+
+\begin{keywords}
+Crop damage classification \sep Reproducibility \sep Lightweight CNN \sep Confident learning \sep Label noise \sep Benchmark evaluation
+\end{keywords}
+
+\maketitle
+
+\setcounter{section}{3}
+\section{Results and discussion}\label{sec:rd}
+
+This section reports four sets of experiments on the Crop Damage Classification (CDC) benchmark of \citet{islam2025lightcdc}. First, we reproduce LightCDC over several seeds. Second, we compare it with four other lightweight backbones under one protocol. Third, we try to raise accuracy by cleaning the training labels with Confident Learning \citep{northcutt2021confident}. Finally, we audit the official test labels. All models were trained on the 21,000 released training images (10,000 damaged and 11,000 non-damaged). These were split 80/20 into training and validation with the authors' split seed (42). Each run was then tested once on the official test set of 2,000 images (1,000 per class). Unless stated otherwise, we followed the authors' released code rather than Algorithm~1 of the paper. Section~\ref{sec:setup} and Table~\ref{tab:hp} list every setting. Each configuration was run with five seeds, and we report the mean\,$\pm$\,sample standard deviation (SD). All values can be regenerated from the project repository. The raw per-seed results are in \texttt{results/} and are checked against the notebook by \texttt{verify\_results.py}. In addition, \texttt{tables.py}, \texttt{make\_figures.py} and \texttt{cost.py} rebuild the tables, figures and cost figures.
+
+The contributions of this work are listed below, together with the evidence for each.
+\begin{enumerate}[label=C\arabic*.]
+\item The released code does not reach the headline accuracy of 89.44\%. Instead, it gives \pmv{87.77}{0.26}\% over five seeds, which is 6.5 SD below the reported value (Table~\ref{tab:repro}, Fig.~\ref{fig:main}).
+\item Under one shared protocol, LightCDC is the most accurate of five lightweight models. It is about one point above its own backbone with a linear head, at the same compute cost (Table~\ref{tab:main}, Fig.~\ref{fig:main}).
+\item Cleaning the training labels with Confident Learning does not help. Removing, relabelling or down-weighting the flagged images is no better than removing the same number of images at random (Table~\ref{tab:cl}, Fig.~\ref{fig:cl}).
+\item Confident Learning flags do point to disputed labels. In blind audits, 55.3\% of flagged training labels were judged wrong, compared with 21.1\% of matched unflagged ones. For the test set, the rates were 63.5\% and 23.1\%. Furthermore, the 52 flagged test images hold about one fifth of every model's test errors (Table~\ref{tab:audit}).
+\end{enumerate}
+
+\subsection{Experimental setup and hyperparameters}\label{sec:setup}
+
+Table~\ref{tab:hp} lists the settings of the LightCDC runs next to the values stated in the reference paper. It also explains the role of each setting. In some places the paper and its released code disagree. In those cases we followed the code, because it can be checked. Where the difference could change the result, we also ran the paper's version (Table~\ref{tab:repro}).
+
+\begin{table*}[t]
+\caption{Training settings of the LightCDC runs in this work and in the reference paper \citep{islam2025lightcdc}. ``Alg.~1'' is the paper's Algorithm~1; ``not stated'' means the paper gives no value. The comparison models of Table~\ref{tab:main} use the same settings, except that their frozen backbones keep ImageNet batch-normalisation statistics and they are trained with mixed precision.}\label{tab:hp}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{2.9cm}p{4.1cm}p{4.1cm}p{7.4cm}}
+\toprule
+Setting & This work & Reference paper & What it controls, and why this value \\
+\midrule
+Backbone & ShuffleNetV2-0.5, ImageNet weights, frozen & Same (Section~3.2, Alg.~1) & Only the head is learned (789,506 of 1,131,298 parameters). ImageNet features are reused instead of re-learned from 16,800 images; Table~\ref{tab:main} shows that this matters most. \\
+Classifier head & FC 1024$\to$512, ReLU, Dropout 0.5; FC 512$\to$512, ReLU, BatchNorm; FC 512$\to$2 & Same layers (Alg.~1) & Maps the 1,024-d pooled feature to the two classes. Dropout 0.5 regularises the first layer; batch normalisation stabilises the second. \\
+Output and loss & 2 logits, softmax cross-entropy & Sigmoid output (text) & For two classes the two forms are equivalent up to parameterisation; we used the released code's version. \\
+Optimiser & Adam, $\beta=(0.9, 0.999)$, no weight decay & Adam (Tables~7--10) & Adam adapts the step size per parameter; the paper found it far better than AdamW, Adamax or SparseAdam on this task. \\
+Learning rate & $10^{-3}$, constant & $10^{-3}$ (Alg.~1); a scheduler is mentioned for the ablations but not specified & Size of each weight update. Too high makes training noisy, too low makes it slow. Swept from $10^{-4}$ to $10^{-1}$ (Table~\ref{tab:sweep}). \\
+Batch size & 64 & 64 (Alg.~1); 32 for the backbone comparison & Images per update. Smaller batches give noisier gradients, which can act as regularisation. Swept from 8 to 128 (Table~\ref{tab:sweep}). \\
+Maximum epochs & 50 & 100 (Alg.~1); 50 for the backbone comparison & Upper limit on training passes. Early stopping ended every LightCDC run well before it (best epoch 10--19). \\
+Early stopping & Validation loss, minimum improvement $10^{-4}$, patience 10 & Patience 15 (Alg.~1); 10 in Tables~7--10; monitored quantity not stated & Stops training once validation loss has not improved for 10 epochs, which limits over-fitting of the head. \\
+Checkpoint selection & Epoch with the lowest validation loss & Not stated & Decides which weights are tested. The highest-validation-accuracy rule gave almost the same result (Table~\ref{tab:repro}). \\
+Input size & Resize to $256\times256$, no crop & $256\times256$ & Input resolution; all images are resized once and cached. Field photographs range from 117 to 4,608 pixels wide. \\
+Input normalisation & ImageNet mean and SD per channel & Not stated & Puts inputs on the scale the pretrained backbone was trained on. \\
+Data augmentation & None & None stated for training & Kept off to match the released code. Robustness to blur, low light and fog, which the paper tests, was not repeated here. \\
+Train/validation split & Random 80/20 of 21,000 images, seed 42 (16,800 / 4,200) & 80/20 (Alg.~1) & The same split in every run, so differences between runs come from the seed alone. \\
+Batch-norm mode & Whole network in training mode & Not stated (released code does this) & The frozen backbone's batch-norm statistics adapt to CDC images during training (Section~\ref{sec:main}). \\
+Random seeds & 1--5 (3 seeds in the sweep) & One run, seed not reported & Seeds set head initialisation, dropout masks and batch order; five seeds give the error bars in every table. \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Main results}\label{sec:main}
+
+\subsubsection{Reproduction of the reported LightCDC result}
+
+Table~\ref{tab:repro} compares the reported accuracy with our reproductions. To begin with, the paper is unclear about how its best model was trained. The 89.44\% value appears in the \emph{without transfer learning} column of its ablation tables (Tables~7--10 in \citealp{islam2025lightcdc}). However, its Table~3 lists 789,506 trainable and 341,792 non-trainable parameters. These counts, like its Algorithm~1, describe an ImageNet-pretrained ShuffleNetV2-0.5 \citep{ma2018shufflenetv2} with a frozen backbone and a new three-layer head. A network trained from random weights would instead have all 1,131,298 parameters trainable. We therefore ran both versions. Our rebuilt model matches both parameter counts to the digit. Hence, the architecture itself does not explain any difference.
+
+\begin{table*}[t]
+\caption{Reproduction of the reported LightCDC accuracy on the official 2,000-image CDC test set. Accuracy in \%, higher is better. ``Paper'' values are single runs taken from \citet{islam2025lightcdc}; ``this work'' values are mean\,$\pm$\,SD over five seeds with the same split. Gap = this work minus the paper value in the same row; ``Gap/SD'' expresses it in units of the seed SD. TL = transfer learning (ImageNet-pretrained, frozen backbone).}\label{tab:repro}
+\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Configuration & Model selection & Paper & This work & Gap (pts) & Gap/SD \\
+\midrule
+LightCDC (frozen), vs.\ headline value & lowest val.\ loss, patience 10, $\le$50 ep.\ (authors' code) & 89.44 & \pmv{87.77}{0.26} & $-1.67$ & 6.5 \\
+LightCDC (frozen), vs.\ paper's TL value & same as above & 88.65 & \pmv{87.77}{0.26} & $-0.88$ & 3.4 \\
+LightCDC (frozen), paper's text rule & highest val.\ accuracy, patience 15, $\le$100 ep.\ (Algorithm~1) & 89.44 & \pmv{87.73}{0.18} & $-1.71$ & 9.6 \\
+LightCDC (scratch), vs.\ headline value & lowest val.\ loss, patience 10, $\le$50 ep. & 89.44 & \pmv{86.37}{0.85} & $-3.07$ & 3.6 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+None of the four configurations reaches 89.44\%. The frozen model trained with the authors' code gives \pmv{87.77}{0.26}\%, with a range of 87.55--88.20\%. The gap of 1.67 points is 6.5 times the seed SD. A one-sample $t$-test against 89.44 gives $p=1.3\times10^{-4}$. Seed noise alone cannot explain such a gap. Next, we replaced the selection rule of the code with the rule described in the paper's text. This changed the mean by only 0.04 points (\pmv{87.73}{0.18}\%), so the selection rule is not the cause either. Training from scratch made things worse rather than better. It gave \pmv{86.37}{0.85}\%, more than three times the seed spread, and one seed reached only 84.90\%. Our frozen result is closest to the paper's own transfer-learning value of 88.65\%. Even so, it remains 0.88 points (3.4 SD) below that value.
+
+Two further points affect how the reported number should be read. First, the confusion matrix printed for LightCDC (Fig.~6D of the paper) shows 879 and 909 correct predictions per class. Together these give 1,788 correct predictions, or 89.40\%, rather than the 89.44\% stated in the abstract and Table~6. Second, the paper reports one run with no seed. Also, the authors' trained weights were not available in their repository during this study. As a result, the exact model behind the published figure could not be tested. We therefore classify the result as \emph{partially reproduced}. The model, data split and training procedure were reproduced, but the headline accuracy was not.
+
+\subsubsection{Comparison with other architectures and recent methods}
+
+Table~\ref{tab:main} compares the reproduced LightCDC with four ImageNet-pretrained backbones that the original paper also tested. These are ShuffleNetV2-0.5 (LightCDC's own backbone), MobileNetV2 \citep{sandler2018mobilenetv2}, EfficientNet-B0 \citep{tan2019efficientnet} and GoogLeNet \citep{szegedy2015going}. All four used the same split, optimiser, schedule, selection rule and five seeds. In each case the backbone was frozen and the standard classifier was replaced by a two-output linear layer. Fig.~\ref{fig:main} shows every individual run.
+
+\begin{table*}[t]
+\caption{Test accuracy and cost on the official CDC test set (2,000 images). Upper block: five-seed mean\,$\pm$\,SD from this work, all models with an ImageNet-pretrained, frozen backbone and the same split and training protocol; accuracy and macro F1 in \%, higher is better. Parameters and GMACs (multiply--accumulate operations, $\times10^9$, one $3\times256\times256$ image) were counted on the exact model definitions; lower is cheaper. ``Best epoch'' is the mean epoch chosen by validation loss. $p$ is from Welch's $t$-test of each model against LightCDC (frozen). Lower block: values reported by other authors, not re-run here; their protocols differ, as noted, and they are not directly comparable with the upper block.}\label{tab:main}
+\centering
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Method & Accuracy & F1 & $\Delta$ vs.\ LightCDC & $p$ & Params (total) & Params (trainable) & GMACs & Best epoch \\
+\midrule
+\multicolumn{9}{l}{\emph{This work, common protocol, 5 seeds}}\\
+LightCDC (frozen) & \textbf{87.77}\,$\pm$\,0.26 & \textbf{87.77}\,$\pm$\,0.25 & -- & -- & 1,131,298 & 789,506 & 0.052 & 13.4 \\
+ShuffleNetV2-0.5 + linear & \pmv{86.80}{0.05} & \pmv{86.80}{0.05} & $-0.97$ & $8\times10^{-4}$ & 343,842 & 2,050 & 0.052 & 50.0$^{\mathrm{a}}$ \\
+EfficientNet-B0 + linear & \pmv{86.57}{0.38} & \pmv{86.57}{0.38} & $-1.20$ & $6\times10^{-4}$ & 4,010,110 & 2,562 & 0.502 & 20.0 \\
+MobileNetV2 + linear & \pmv{85.39}{0.18} & \pmv{85.39}{0.18} & $-2.38$ & $5\times10^{-7}$ & 2,226,434 & 2,562 & 0.391 & 12.4 \\
+GoogLeNet + linear & \pmv{81.09}{0.24} & \pmv{81.08}{0.23} & $-6.68$ & $1\times10^{-10}$ & 5,601,954 & 2,050 & 1.956 & 23.6 \\
+LightCDC (scratch) & \pmv{86.37}{0.85} & \pmv{86.36}{0.86}$^{\mathrm{b}}$ & $-1.40$ & 0.018 & 1,131,298 & 1,131,298 & 0.052 & 10.2 \\
+\midrule
+\multicolumn{9}{l}{\emph{Reported by other authors (not reproduced)}}\\
+LightCDC \citep{islam2025lightcdc} & 89.44 & 89.44 & & & 1.13\,M & 789,506 & 0.06$^{\mathrm{c}}$ & \\
+EnCropNet \citep{encropnet2026} & 90.00 & 89.98 & & & n/a$^{\mathrm{d}}$ & & & \\
+CropHealthyNet \citep{wang2026crophealthynet}$^{\mathrm{e}}$ & \pmv{87.03}{0.17} & n/a & & & 0.35 or 0.47\,M & & & \\
+ShuffleNetV2 in \citet{wang2026crophealthynet}$^{\mathrm{e}}$ & \pmv{87.34}{0.19} & n/a & & & 0.4\,M & & & \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\begin{minipage}{\textwidth}\footnotesize
+$^{\mathrm{a}}$\,All five ShuffleNetV2-0.5 runs selected the final (50th) epoch, so this model had not converged within the shared epoch budget.\par
+$^{\mathrm{b}}$\,Mean of the per-seed F1 values (86.95, 86.43, 86.64, 84.86, 86.90).\par
+$^{\mathrm{c}}$\,Reported as ``GFLOPS'' in the original paper; the counting convention is not stated.\par
+$^{\mathrm{d}}$\,Model size and full protocol (split, number of runs) could not be verified from the accessible text; only the test accuracy, precision (90.26), recall and F1 were confirmed.\par
+$^{\mathrm{e}}$\,Evaluated on a new stratified 60/20/20 re-split of CDC (4,600 test images), $768\times768$ inputs, trained from scratch for 120 epochs, three runs; the official test set was not used. The paper gives two different parameter counts.
+\end{minipage}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figs/fig1_main.pdf}
+\caption{Test accuracy of every run on the official CDC test set (2,000 images; higher is better). Each dot is one seed; the black tick and bar mark the mean and $\pm$1 SD. All models except LightCDC (scratch) use an ImageNet-pretrained, frozen backbone and the same split and training protocol. Dashed lines show the two single-run LightCDC values reported by \citet{islam2025lightcdc}: 89.44\% (headline, ``without transfer learning'') and 88.65\% (``with transfer learning'').}\label{fig:main}
+\end{figure*}
+
+LightCDC (frozen) is the most accurate model under this protocol. Moreover, its margin over each of the other four backbones is far larger than the seed spread (all $p<10^{-3}$). The most useful comparison is with ShuffleNetV2-0.5 + linear, because both models share the same frozen backbone. The only difference is the classifier. The three-layer head adds 0.97 points of accuracy for 787k extra parameters. Yet it adds almost no computation (0.052 GMACs for both), since it works on a single 1,024-dimensional vector. The heavier backbones, in contrast, do not help. EfficientNet-B0 has 3.5 times as many parameters and ten times the GMACs, yet it is 1.2 points lower. GoogLeNet needs 38 times the computation and is the weakest model.
+
+This ordering only partly agrees with the single runs in the original paper. Like us, its Table~4 puts ShuffleNetV2 first and GoogLeNet last among these four. However, it ranks MobileNetV2 (85.90\%) above EfficientNet-B0 (84.85\%), which is the reverse of our result. Our ShuffleNetV2 value is also 1.50 points below the paper's 88.30\%. Meanwhile, our EfficientNet-B0 value is 1.72 points above the paper's. Clearly, single-run differences of this size between backbones on CDC are not stable.
+
+Two caveats limit this head comparison. First, all ShuffleNetV2 linear-head runs stopped at the 50-epoch limit while still improving. The 0.97-point gap is therefore an upper estimate of what the head contributes. Second, the LightCDC runs followed the authors' code, which keeps the whole network in training mode. As a result, the batch-normalisation statistics of the frozen backbone adapt to CDC images. The four comparison models, on the other hand, kept these statistics at their ImageNet values. Part of LightCDC's advantage may thus come from this adaptation rather than from the extra layers. One more run, with LightCDC's backbone statistics also held fixed, would separate the two effects.
+
+For methods published in 2024 or later, we could not run the code. For this reason, Table~\ref{tab:main} lists their reported values separately. EnCropNet \citep{encropnet2026} reports 90.00\% test accuracy on CDC. This is 0.56 points above LightCDC's reported value and 2.23 points above our reproduction. However, we could not confirm from the accessible text whether it used the official test set, or how many runs it reports. CropHealthyNet \citep{wang2026crophealthynet} reports \pmv{87.03}{0.17}\% on CDC. Its numbers, though, come from its own 60/20/20 re-split at $768\times768$ pixels, with training from scratch. As a result, they are not measured on the same test images. Even so, its ShuffleNetV2 baseline (\pmv{87.34}{0.19}\%) is only about half a point above our linear-head ShuffleNetV2 (86.80\%). Taken together, ours and these two independent sets of results place lightweight models on CDC at roughly 86--88\%. Only single-run reports exceed 89\%.
+
+\subsubsection{Cost}
+
+Table~\ref{tab:main} reports cost as parameters and multiply--accumulate operations, because both depend only on the architecture. Training was cheap. With images decoded, resized and cached once, one epoch of LightCDC (frozen) took about 7--8\,s on the Colab GPU. On average, runs selected their best epoch after 13.4 epochs, and the 20 comparison runs took 2.74\,h in total. We did not measure inference latency. Consequently, we can neither confirm nor contradict the paper's mean inference time of 13.37\,ms.
+
+\subsection{Analysis}\label{sec:analysis}
+
+\subsubsection{Sensitivity to learning rate, batch size and pretraining}
+
+Table~\ref{tab:sweep} and Fig.~\ref{fig:sens} repeat the paper's learning-rate and batch-size ablations for LightCDC (frozen), with three seeds per setting. All other settings are as in Table~\ref{tab:hp}. Across learning rates from $10^{-4}$ to $10^{-1}$, mean accuracy changes by 0.68 points and falls steadily as the rate rises. Across batch sizes from 8 to 128, it changes by 0.48 points, with no clear trend. For comparison, the seed SD at the default setting is 0.26 points. The learning-rate effect is therefore real but small. The batch-size effect, by contrast, stays within about twice the seed noise.
+
+Every setting lies between 0.75 points below and 0.08 points above the paper's transfer-learning value. Our sweep thus agrees with the paper's to within a point, although it is almost always slightly lower. In addition, validation accuracy at the selected epoch varies far less than test accuracy (85.6--86.1\%). Thus, the validation set could not have pointed to a better setting. By far the largest factor is pretraining. Training the same network from scratch costs 1.40 points (Table~\ref{tab:main}) and more than triples the spread between runs.
+
+\begin{table}[t]
+\caption{Learning-rate and batch-size sweep of LightCDC (frozen) on the official CDC test set (2,000 images), three seeds per setting (seeds 1--3). Accuracy in \%, higher is better. ``Val.'' is the mean validation accuracy at the selected epoch. ``Paper'' is the single-run value with transfer learning from Tables~7 and 9 of \citet{islam2025lightcdc}; ``Diff.'' is this work minus the paper, in points.}\label{tab:sweep}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{cccccc}
+\toprule
+LR & Batch & Test acc. (this work) & Val. & Paper & Diff. \\
+\midrule
+0.1 & 64 & \pmv{87.35}{0.15} & 85.67 & 87.80 & $-0.45$ \\
+0.01 & 64 & \pmv{87.72}{0.29} & 85.93 & 88.15 & $-0.43$ \\
+0.001 & 64 & \pmv{87.90}{0.26} & 85.63 & 88.65 & $-0.75$ \\
+0.0001 & 64 & \pmv{88.03}{0.13} & 86.06 & 87.95 & $+0.08$ \\
+\midrule
+0.001 & 8 & \pmv{87.98}{0.62} & 85.72 & 88.40 & $-0.42$ \\
+0.001 & 16 & \pmv{87.98}{0.36} & 85.94 & 88.40 & $-0.42$ \\
+0.001 & 32 & \textbf{\pmv{88.38}{0.21}} & 85.79 & 88.50 & $-0.12$ \\
+0.001 & 128 & \pmv{88.00}{0.13} & 85.87 & 88.30 & $-0.30$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figs/fig2_sensitivity.pdf}
+\caption{Sensitivity of LightCDC (frozen) test accuracy on the official CDC test set (higher is better) to learning rate (left, batch size 64) and batch size (right, learning rate 0.001). Blue: mean\,$\pm$\,SD over three seeds from this work, with individual seeds as light dots. Grey: single-run values reported by \citet{islam2025lightcdc} for its ``with transfer learning'' setting (Tables~7 and 9). Both x-axes are logarithmic.}\label{fig:sens}
+\end{figure*}
+
+The shape of our curves, however, differs from the paper's. The paper finds its best value at the default setting in both sweeps (learning rate 0.001, batch size 64). In our runs, neither default is the best. Learning rate $10^{-4}$ (\pmv{88.03}{0.13}\%) and batch size 32 (\pmv{88.38}{0.21}\%) score slightly higher. Of these, only the batch-size gain exceeds one seed SD. Even the best setting, at 88.38\%, is still 1.06 points below 89.44\%. Hyperparameter choice within the paper's own ranges therefore cannot explain the gap. At most, it narrows the gap to the paper's transfer-learning value of 88.65\%.
+
+\subsubsection{Error analysis}
+
+Table~\ref{tab:cm} gives the per-class results of all five LightCDC (frozen) runs, next to the matrix printed in the paper. On average, the model does better on damaged images (recall \pmv{89.0}{1.5}\%) than on non-damaged ones (\pmv{86.5}{1.4}\%). In numbers, it calls 134.6 non-damaged images damaged, against 110.0 errors in the other direction. This imbalance, however, is not fixed. Four seeds lean towards predicting damage, whereas seed~2 leans the other way (recall 87.0\% and 88.5\%). The per-class recalls vary by about 1.4 points across seeds. This is more than five times the spread of overall accuracy (0.26 points). In other words, each seed places the decision boundary slightly differently and trades errors between the classes at almost the same accuracy. The paper's matrix also stands apart: its non-damaged recall (90.9\%) is higher than in any of our runs (84.7--88.5\%). Because overall accuracy hides this trade-off, a single confusion matrix says little about how the model treats each class.
+
+\begin{table}[t]
+\caption{Per-class results on the official CDC test set (1,000 images per class). Accuracy and recall in \%, higher is better. ``ND$\rightarrow$D'' counts non-damaged images predicted as damaged; ``D$\rightarrow$ND'' the reverse; lower is better. Paper values are read from Fig.~6D of \citet{islam2025lightcdc}. Our rows are the five LightCDC (frozen) runs of Table~\ref{tab:repro}.}\label{tab:cm}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Run & Acc. & Recall D & Recall ND & ND$\rightarrow$D & D$\rightarrow$ND \\
+\midrule
+Paper, LightCDC (single run) & 89.40 & 87.9 & 90.9 & 91 & 121 \\
+LightCDC (frozen), seed 1 & 87.75 & 89.0 & 86.5 & 135 & 110 \\
+LightCDC (frozen), seed 2 & 87.75 & 87.0 & 88.5 & 115 & 130 \\
+LightCDC (frozen), seed 3 & 88.20 & 90.4 & 86.0 & 140 & 96 \\
+LightCDC (frozen), seed 4 & 87.60 & 88.2 & 87.0 & 130 & 118 \\
+LightCDC (frozen), seed 5 & 87.55 & 90.4 & 84.7 & 153 & 96 \\
+\midrule
+Mean\,$\pm$\,SD (5 seeds) & \pmv{87.77}{0.26} & \pmv{89.0}{1.5} & \pmv{86.5}{1.4} & \pmv{134.6}{13.9} & \pmv{110.0}{14.6} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+A second pattern concerns which images are misclassified. Across the five baseline seeds, the model makes between 236 and 249 errors. In every seed, 52 of these errors fall on the same 52 test images. These are exactly the test images that Confident Learning flags as possibly mislabelled (Section~\ref{sec:audit}). In other words, about 21\% of each run's errors sit on a small, fixed set of images that no seed gets right. Part of this overlap is expected, because Confident Learning flags images on which the models confidently disagree with the label. For this reason, the blind audit in Section~\ref{sec:audit} serves as the independent check.
+
+\subsubsection{Training-label noise: cleaning versus random removal}\label{sec:cl}
+
+According to the original paper, mislabelled images were corrected by hand when CDC was built. To test whether label noise still holds accuracy back, we trained LightCDC (frozen) with five-fold cross-validation on the 21,000 training images. The out-of-fold probabilities (85.78\% out-of-fold accuracy) were then passed to Confident Learning \citep{northcutt2021confident}. It flagged 1,168 training labels (5.56\%), of which 618 were labelled damaged and 550 non-damaged. Next, we retrained the model in four ways. We removed all flagged images, or only the 330 ``strong'' flags whose given label had a probability below 0.10. We also relabelled those 330 images to the predicted class, and down-weighted all flagged images to 0.3 in the loss. Each removal was paired with a random-removal control that drops the same number of unflagged images per class. In every condition, the validation set was treated in the same way as the training set. Table~\ref{tab:cl} and Fig.~\ref{fig:cl} give the results.
+
+\begin{table}[t]
+\caption{Effect of using Confident Learning (CL) flags on training labels. LightCDC (frozen), official CDC test set, five seeds, same seeds in every row. Accuracy in \%, higher is better. $\Delta$ is the mean per-seed difference to the baseline (all labels kept), in points; $p$ is from a paired $t$-test with $n=5$ and is not corrected for multiple comparisons.}\label{tab:cl}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Condition (images affected) & Accuracy & $\Delta$ & $p$ \\
+\midrule
+Baseline (0) & \pmv{87.77}{0.26} & -- & -- \\
+Remove all flagged (1,168) & \pmv{87.85}{0.15} & $+0.08$ & 0.55 \\
+\quad Random removal (1,168) & \pmv{88.21}{0.41} & $+0.44$ & 0.17 \\
+Remove strong flags (330) & \pmv{88.02}{0.29} & $+0.25$ & 0.14 \\
+\quad Random removal (330) & \pmv{88.26}{0.25} & $+0.49$ & 0.001 \\
+Relabel strong flags (330) & \pmv{87.98}{0.46} & $+0.21$ & 0.12 \\
+Down-weight flagged ($w=0.3$) & \pmv{87.78}{0.30} & $+0.01$ & 0.89 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figs/fig3_cl.pdf}
+\caption{Per-seed change in test accuracy on the official CDC test set relative to the baseline trained on all labels (same seed), in percentage points; positive is better. Blue: conditions that use Confident Learning flags; orange: random-removal controls that drop the same number of images per class. Tick and bar: mean $\pm$1 SD over five seeds. LightCDC (frozen) in all rows.}\label{fig:cl}
+\end{figure*}
+
+No condition that uses the flags beats its fair comparison. Removing all 1,168 flagged images leaves accuracy unchanged ($+0.08$ points). Removing the same number at random, in contrast, does slightly better ($+0.44$). Likewise, removing the 330 strongest flags ($+0.25$) falls below its random control ($+0.49$). Relabelling and down-weighting keep every image and give $+0.21$ and $+0.01$ points. Neither differs from zero. If the flagged images were simply harmful, removing them should have beaten random removal. Yet it did not, at either size.
+
+The blind audit of training images (Section~\ref{sec:audit}) helps explain why. The flags do contain more disputed labels than other images. Still, only 55.3\% of the flagged images were judged wrong. Removing them thus also discards a similar number of correctly labelled, hard examples. At the same time, the auditor disagreed with 21.1\% of the unflagged training labels. Projected over the whole set, the notebook's class-stratified estimate gives about 4,865 disputed training labels (95\% interval 3,345--6,957). Of these, about 4,219 lie among the unflagged images. Cleaning the flagged 5.6\% thus reaches only a small part of the label disagreement in the data. We conclude that training-label noise, as Confident Learning detects it, does not limit LightCDC on this benchmark.
+
+The random controls need a closer look, since they are the only conditions that come out ahead. Indeed, the 330-image control gains with $p=0.001$, which survives a Bonferroni correction over the seven comparisons in this section. Even so, we do not think that discarding 2\% of the data at random truly improves the model. A more likely cause is that each random draw also removes validation images. This changes the epoch chosen by early stopping. The gain would then come from model selection rather than from data quality. We did not test this idea, as it would require a fixed validation set. Nevertheless, the result shows that changing which 2--6\% of images are used moves test accuracy by up to half a point. This is nearly twice the seed SD. Seed-only error bars, including ours, therefore understate the true uncertainty of any single-split result on CDC.
+
+\subsubsection{Label noise in the official test set}\label{sec:audit}
+
+We tested with a blind audit whether a flag really means a wrong label. For the training set, 77 flagged images were mixed with 77 unflagged control images of the same class. For the test set, all 52 flagged test images were mixed with 52 matched controls. The test flags come from the five fold models above. Since these models never saw a test image, their averaged predictions are out of sample. They agree with the official test labels on 88.55\% of the images. Confident Learning flags 52 of the test labels (2.6\%), 38 labelled damaged and 14 non-damaged. The author then labelled every audit image without seeing its given label or its group. Table~\ref{tab:audit} gives the results with 95\% Wilson score intervals \citep{wilson1927probable}.
+
+\begin{table}[t]
+\caption{Blind label audits and the effect of the flagged test images on measured accuracy. Upper block: share of images whose official label the auditor judged wrong, among decided images; flagged and control groups are class-matched and were shuffled together. $p$: two-sided Fisher exact test, flagged versus control. Lower block: LightCDC (frozen), five seeds, official test set (2,000 images); accuracy in \%. The ``flagged-only'' rows are analyses, not replacement results.}\label{tab:audit}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Set & Group & Judged wrong & Rate (95\% CI) & $p$ \\
+\midrule
+Train & CL-flagged & 42/76 & 55.3 (44.1--65.9) & \multirow{2}{*}{$2.4\times10^{-5}$} \\
+ & Unflagged control & 16/76 & 21.1 (13.4--31.5) & \\
+Test & CL-flagged & 33/52 & 63.5 (49.9--75.2) & \multirow{2}{*}{$6.0\times10^{-5}$} \\
+ & Unflagged control & 12/52 & 23.1 (13.7--36.1) & \\
+\midrule
+\multicolumn{3}{l}{Baseline errors per seed (mean)} & \multicolumn{2}{c}{244.6} \\
+\multicolumn{3}{l}{\quad of which on the 52 flagged test images} & \multicolumn{2}{c}{52 (21.3\%)} \\
+\multicolumn{3}{l}{Official test accuracy} & \multicolumn{2}{c}{\pmv{87.77}{0.26}} \\
+\multicolumn{3}{l}{Flagged-only correction, audit rate (95\% CI)} & \multicolumn{2}{c}{89.42 (89.07--89.73)} \\
+\multicolumn{3}{l}{Flagged-only correction, all flags wrong} & \multicolumn{2}{c}{90.37} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+In both sets, the auditor rejected flagged labels far more often than control labels. The rates were 55.3\% against 21.1\% for training images and 63.5\% against 23.1\% for test images. This is a 2.6- to 2.8-fold increase ($p<10^{-4}$ in both sets). Clearly, Confident Learning does pick out disputed labels. The disagreements also have a direction. In the test audit, 38 of the 45 rejected labels belonged to images labelled damaged that the auditor saw as undamaged. In the training audit, by contrast, rejections were spread over both classes (32 labelled damaged and 26 non-damaged).
+
+The control rates, however, raise a harder question. The auditor disagreed with roughly one in five ordinary, unflagged labels in both sets. This allows two readings, and the present study cannot separate them. On the one hand, CDC labels may be much noisier than Confident Learning detects. The notebook's projection is about 382 disputed test labels (95\% interval 246--637). On the other hand, the line between ``damaged'' and ``non-damaged'' may simply be unclear for many field photographs. In that case, a second careful labeller would often disagree with the original annotators. Either way, the practical point is the same. For a sizeable share of CDC images the binary label is uncertain. This uncertainty, rather than training-set noise, limits what any model can score.
+
+Since every seed misclassifies all 52 flagged test images, their effect on accuracy can be computed directly (Table~\ref{tab:audit}, lower block). Suppose the flagged labels are wrong at the audited rate. Then about 33 of these ``errors'' are in fact correct predictions, and accuracy on corrected labels would be about 89.42\% (89.07--89.73\%). If every flagged label were wrong, accuracy would reach 90.37\%. These numbers, however, are only a partial correction. They should not be compared with published figures. First, they rest on a single auditor. Second, they ignore disputed labels among the 1,948 unflagged test images, which could move accuracy either way. What they do show is that the 52 flagged images alone can shift measured accuracy by 1.3--2.6 points. This is larger than most of the differences between methods in Table~\ref{tab:main}.
+
+\subsection{Discussion}\label{sec:discussion}
+
+\subsubsection{Interpretation}
+
+Taken together, the results point in one direction. The frozen LightCDC result is stable across seeds (SD 0.26) and across both selection rules. Hence, our measurement of what the released code achieves is reliable. Furthermore, hyperparameters within the paper's own ranges move it by less than 0.7 points, and cleaning the training labels does not help. On the other hand, every run misclassifies the same 52 test images, and most of the audited ones seem to carry the wrong label. In addition, an independent labeller disagrees with about one in five of the unflagged labels. The simplest explanation is that LightCDC is already close to what the released labels allow a frozen lightweight backbone to learn. The remaining errors are then a mix of two kinds. Some images are genuinely ambiguous, for example with mixed or early-stage damage. Others carry wrong labels, and many of these sit in the test set, where no training method can fix them.
+
+LightCDC works mainly because ImageNet features already separate the two classes well. The task then needs little more than a good decision boundary in that feature space. This explains why pretraining is the largest effect we measured (1.40 points). It also explains why a richer head adds about one point at no extra compute, and why larger frozen backbones such as EfficientNet-B0 and GoogLeNet bring no gain. The same view accounts for the failure cases. Training from scratch on 16,800 field photographs of very mixed size (117 to 4,608 pixels wide) gives a noisier and weaker model. Training-set cleaning, in turn, fails for two measured reasons. About 45\% of the flagged images were judged correctly labelled, so removing them throws away useful hard examples. Moreover, most disputed labels are not flagged at all.
+
+\subsubsection{Comparison with the literature}
+
+Our results disagree with the headline claim of \citet{islam2025lightcdc} in two ways. First, the reported accuracy is not reached. Second, the paper finds that training without transfer learning gives the best model, whereas our runs show the opposite. The model and the training recipe are unlikely causes, since we matched both to the released code. The evaluation itself is a more likely cause. It is a single run with no reported seed, on 2,000 test images, where one image is worth 0.05 points and a blind audit disputes a sizeable share of labels. A favourable run, combined with a slightly different version of the data, would be enough to explain a 1.7-point difference. Two further details point the same way. The paper's confusion matrix gives 89.40\% rather than the stated 89.44\%. In addition, its non-damaged recall (90.9\%) lies above the range of all five of our runs (84.7--88.5\%). Without the authors' trained weights, however, we cannot tell which explanation applies. On the other hand, our results agree with the paper on the ranking of the backbones and on LightCDC's efficiency. Its robustness experiments were outside our scope.
+
+Table~\ref{tab:novelty} compares our additions with what the reference paper did on the same points.
+
+\begin{table*}[t]
+\caption{What this work adds to the reference paper \citep{islam2025lightcdc}, point by point. ``Ref.'' summarises the reference paper; ``This work'' summarises our method and its evidence. The paper's robustness and explainability analyses were not repeated and are listed for completeness.}\label{tab:novelty}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{3.0cm}p{6.2cm}p{6.6cm}p{3.6cm}}
+\toprule
+Aspect & Reference paper & This work & Evidence \\
+\midrule
+Label quality, training set & Mislabelled images found by manual inspection and corrected once, when CDC was built; no estimate of remaining noise & 5-fold out-of-fold Confident Learning flags 1,168 labels (5.56\%); a blind audit against matched controls tests whether flags are real (55.3\% vs.\ 21.1\% judged wrong) & Tables~\ref{tab:cl}, \ref{tab:audit} \\
+Using the flags & Not applicable & Removal of all or strong flags, relabelling and down-weighting, each with five seeds and, for removal, a random-removal control of the same size; no variant beats its control & Table~\ref{tab:cl}, Fig.~\ref{fig:cl} \\
+Label quality, test set & Test set assumed correct & Out-of-sample Confident Learning on the 2,000 test images flags 52; blind audit with matched controls (63.5\% vs.\ 23.1\%); flagged images hold 21\% of every model's errors & Table~\ref{tab:audit} \\
+Run-to-run variation & One run per configuration, seed not reported & Five seeds per configuration, same split; every table reports mean\,$\pm$\,SD and tests differences against seed noise & Tables~\ref{tab:repro}--\ref{tab:cl} \\
+Model selection rule & Two different rules in text and code & Both run; results agree within 0.04 points & Table~\ref{tab:repro} \\
+Backbone comparison & Single runs, batch 32, frozen backbones & Five seeds per backbone under one protocol, with parameters and GMACs counted on the exact models & Table~\ref{tab:main} \\
+Per-class behaviour & One confusion matrix & Five confusion matrices, showing that seeds trade errors between the classes & Table~\ref{tab:cm} \\
+Robustness, explainability & Blur, low light and fog at three levels; t-SNE and GradCAM & Not repeated & -- \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+In short, the two studies ask different questions. The reference paper asks how accurate a lightweight model can be on CDC and answers with a single number. This work asks how far that number can be trusted. To answer this, it tests the two factors that set its precision: the variation between runs and the quality of the labels. The reference paper covers neither. Instead, it treats its manual cleaning as final and assumes the test labels are correct.
+
+Among newer work, \citet{wang2026crophealthynet} report 87.34\% for ShuffleNetV2 on their own CDC re-split. This is close to our 86.80\% and independently suggests that lightweight models sit near 87\% on CDC. EnCropNet's reported 90.00\% \citep{encropnet2026} is above every value we measured. However, the margin is smaller than the 1.3--2.6-point shift that the 52 flagged test images alone can cause (Table~\ref{tab:audit}). Furthermore, no spread across runs is reported. For now, a difference of this size is not evidence of a better model.
+
+On label noise, our negative result for training-set cleaning differs from that of \citet{weihs2024alfalfa}. They reported gains from Confident Learning on images of alfalfa roots. Two differences may explain this. First, their labels were subjective manual classes of root architecture, whereas CDC had already been cleaned by hand once. Second, we compared against a random-removal control, which a simple before-and-after comparison lacks. Our test-set finding, on the other hand, agrees with \citet{northcutt2021pervasive}. They showed that label errors in common test sets are large enough to change model rankings. It is also in line with \citet{hagbe2026safety}, who observed that label noise in field crop-damage images is structured rather than random.
+
+\subsubsection{Contribution to knowledge}
+
+Before this study, the CDC benchmark had one published LightCDC result from a single run, and newer methods were compared against it. This study adds five facts. First, the released LightCDC code gives \pmv{87.77}{0.26}\% on the official test set, not 89.44\%. Second, under a common protocol it is still the best of five lightweight backbones, by about one point. Third, cleaning the training labels with Confident Learning gives no benefit beyond removing images at random. Fourth, flagged images are 2.6--2.8 times more likely to carry a disputed label than unflagged ones. Yet an independent labeller still disputes about one in five unflagged labels. Fifth, the 52 flagged test images hold about one fifth of every model's errors and can move measured accuracy by 1.3--2.6 points. For the benchmark, this means that differences of about one point between methods cannot be judged from single runs on the current test labels. This is the size of most recently claimed improvements.
+
+\subsubsection{Limitations}
+
+This study has several limitations. To begin with, all results use one train/validation split. The random-removal experiment suggests that split variance is larger than seed variance. Repeating the main comparison over several splits would give more honest error bars. Next, five seeds give limited statistical power, and the $p$-values in Tables~\ref{tab:main} and \ref{tab:cl} are not corrected for multiple tests. In addition, the architecture comparison mixes two differences between LightCDC and the linear-head models, namely the head and the batch-normalisation mode. One of these models had also not converged after 50 epochs. Inference latency was not measured.
+
+The label audits have their own limits. A single auditor (the author) did them, with no second rater to measure agreement. As a result, the audit rates measure disagreement with the official labels, not true error. The 21--23\% disagreement on control images shows why this distinction matters. Moreover, the notebook asked for a one-sentence labelling rule before the audit, but this step was skipped. Consequently, the criterion was applied by judgement rather than by a written rule. Finally, the results for newer methods come from their papers, whose protocols we could only partly check. All our experiments also use CDC alone, so we did not test whether the findings hold for other crop-damage datasets or regions.
+
+\subsubsection{Practical implications}
+
+For a practitioner who needs a damage classifier on a low-power device, a frozen ImageNet ShuffleNetV2-0.5 with a small trained head is a sound choice. It has about 1.1\,M parameters, needs 0.05 GMACs per image, reaches about 88\% on CDC and trains in a few minutes on a GPU. It should, however, be pretrained, because training from scratch is both weaker and less predictable. On this data, effort spent on cleaning training labels is unlikely to pay off. Effort spent on the test set, by contrast, is worthwhile. Auditing even the 2.6\% of test images that Confident Learning flags changes what the benchmark can resolve. Likewise, a second, independent label for a sample of the test set would show how well defined the two classes are. When comparing methods on CDC, we recommend at least five seeds and, where possible, several splits. Until the test labels are revised, gains below about one point should be treated with caution. Finally, in four of five seeds the model errs towards calling undamaged crops ``damaged''. In the field, this produces false alarms rather than missed damage. Whether that is the cheaper error depends on the cost of a field check.
+
+\bibliographystyle{cas-model2-names}
+\bibliography{refs}
+
+\end{document}

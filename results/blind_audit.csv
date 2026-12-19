@@ -1,0 +1,5 @@
+audit_set,group,images,unsure,decided,judged_wrong,fisher_p_two_sided,source_cell
+train,CL-flagged,77,1,76,42,2.402e-05,56
+train,unflagged control,77,1,76,16,2.402e-05,56
+test,CL-flagged,52,0,52,33,6.033e-05,61
+test,unflagged control,52,0,52,12,6.033e-05,61

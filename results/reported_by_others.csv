@@ -1,0 +1,11 @@
+source,item,value,where
+Islam et al. 2025,LightCDC test accuracy (headline),89.44,Abstract; Table 6
+Islam et al. 2025,"LightCDC with transfer learning, lr 0.001 bs 64",88.65,Tables 7 and 9
+Islam et al. 2025,"TL, lr 0.1 / 0.01 / 0.0001",87.80 / 88.15 / 87.95,Table 7
+Islam et al. 2025,"TL, bs 8 / 16 / 32 / 128",88.40 / 88.40 / 88.50 / 88.30,Table 9
+Islam et al. 2025,ShuffleNetV2 / MobileNetV2 / EfficientNet-B0 / GoogLeNet,88.30 / 85.90 / 84.85 / 80.90,Table 4
+Islam et al. 2025,LightCDC GFLOPS,0.06,Table 6
+Islam et al. 2025,LightCDC mean inference time (ms),13.37,Table 6
+EnCropNet 2026 (doi 10.1007/s11760-026-05527-8),accuracy / precision / F1,90.00 / 90.26 / 89.98,abstract; protocol not verified
+Wang et al. 2026 CropHealthyNet,accuracy on own 60/20/20 re-split,87.03 +/- 0.17,results table
+Wang et al. 2026 CropHealthyNet,ShuffleNetV2 on same re-split,87.34 +/- 0.19,results table

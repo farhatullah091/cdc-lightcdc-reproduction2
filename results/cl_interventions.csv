@@ -1,0 +1,36 @@
+condition,seed,accuracy,source_cell
+Baseline (all labels),1,87.75,50
+Baseline (all labels),2,87.75,50
+Baseline (all labels),3,88.2,50
+Baseline (all labels),4,87.6,50
+Baseline (all labels),5,87.55,50
+"Remove all flagged (1,168)",1,88.05,50
+"Remove all flagged (1,168)",2,87.95,50
+"Remove all flagged (1,168)",3,87.8,50
+"Remove all flagged (1,168)",4,87.8,50
+"Remove all flagged (1,168)",5,87.65,50
+"Random removal (1,168)",1,88.1,50
+"Random removal (1,168)",2,88.25,50
+"Random removal (1,168)",3,87.85,50
+"Random removal (1,168)",4,88.9,50
+"Random removal (1,168)",5,87.95,50
+Remove strong flags (330),1,87.8,68
+Remove strong flags (330),2,88.35,68
+Remove strong flags (330),3,88.15,68
+Remove strong flags (330),4,88.15,68
+Remove strong flags (330),5,87.65,68
+Random removal (330),1,88.1,68
+Random removal (330),2,88.1,68
+Random removal (330),3,88.7,68
+Random removal (330),4,88.2,68
+Random removal (330),5,88.2,68
+Relabel strong flags (330),1,87.85,68
+Relabel strong flags (330),2,87.85,68
+Relabel strong flags (330),3,88.75,68
+Relabel strong flags (330),4,87.95,68
+Relabel strong flags (330),5,87.5,68
+Down-weight flagged (w=0.3),1,87.7,68
+Down-weight flagged (w=0.3),2,88.0,68
+Down-weight flagged (w=0.3),3,88.15,68
+Down-weight flagged (w=0.3),4,87.65,68
+Down-weight flagged (w=0.3),5,87.4,68

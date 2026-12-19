@@ -1,0 +1,9 @@
+# scripts in scripts/ (no GPU needed)
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+statsmodels>=0.14
+matplotlib>=3.7
+torch>=2.1        # cost.py only (CPU is fine)
+torchvision>=0.16 # cost.py only
+# the notebook additionally uses: scikit-learn, cleanlab, kagglehub, Pillow, ipywidgets (installed in its first cells on Colab)

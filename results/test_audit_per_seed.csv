@@ -1,0 +1,6 @@
+seed,test_acc,errors,errors_on_flagged,acc_if_all_flagged_wrong,acc_if_flagged_wrong_at_audit_rate,source_cell
+1,87.75,245,52,90.35,89.4,69
+2,87.75,245,52,90.35,89.4,69
+3,88.2,236,52,90.8,89.85,69
+4,87.6,248,52,90.2,89.25,69
+5,87.55,249,52,90.15,89.2,69

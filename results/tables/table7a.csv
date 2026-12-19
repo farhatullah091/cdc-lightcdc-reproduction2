@@ -1,0 +1,5 @@
+audit set,group,judged wrong / decided,rate %,Wilson 95% CI,Fisher p (flagged vs control)
+train,CL-flagged,42/76,55.3,44.1-65.9,2.402e-05
+train,unflagged control,16/76,21.1,13.4-31.5,2.402e-05
+test,CL-flagged,33/52,63.5,49.9-75.2,6.033e-05
+test,unflagged control,12/52,23.1,13.7-36.1,6.033e-05

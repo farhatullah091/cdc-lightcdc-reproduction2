@@ -1,0 +1,16 @@
+setting,this_work,reference_paper,source_this_work
+backbone,"ShuffleNetV2-0.5, ImageNet weights, frozen","same (Section 3.2, Alg. 1)","notebook cells 35, 40"
+classifier_head,FC1024-512 ReLU Dropout0.5; FC512-512 ReLU BatchNorm; FC512-2,same layers (Alg. 1),cell 35
+output_and_loss,"2 logits, softmax cross-entropy",sigmoid output (text),cell 40
+optimiser,"Adam, betas (0.9,0.999), no weight decay",Adam (Tables 7-10),cell 40
+learning_rate,0.001 constant,"0.001 (Alg. 1); scheduler mentioned, not specified",cell 40
+batch_size,64,64 (Alg. 1); 32 for backbone comparison,cell 40
+max_epochs,50,100 (Alg. 1); 50 for backbone comparison,cell 40
+early_stopping,"val loss, min_delta 1e-4, patience 10",patience 15 (Alg. 1); 10 in Tables 7-10; monitored quantity not stated,cell 40
+checkpoint_selection,lowest validation loss,not stated,cell 40
+input_size,"resize 256x256, no crop",256x256,cell 34
+input_normalisation,ImageNet mean/SD,not stated,cell 24
+augmentation,none,none stated for training,"cells 34, 40"
+train_val_split,"random 80/20 of 21,000, torch Generator seed 42 (16,800/4,200)",80/20 (Alg. 1),cell 35
+batchnorm_mode,whole network in train mode,not stated (released code does this),cell 35
+seeds,1-5 (1-3 in sweep),"one run, seed not reported","cells 40, 46"

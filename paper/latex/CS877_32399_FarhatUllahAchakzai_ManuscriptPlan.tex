@@ -1,0 +1,35 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{enumitem,parskip}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=2pt}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\large\bfseries Manuscript plan}\\[2pt]
+CS877 Artificial Intelligence and Machine Learning, Project Deliverable 3\\
+Farhat Ullah Achakzai \quad Reg.\ No.\ 32399 \quad SEECS, NUST
+\end{center}
+
+\textbf{Working title.} How much of the CDC benchmark can a lightweight model learn? A multi-seed reproduction of LightCDC and an audit of label noise
+
+\textbf{Target journal.} \emph{Engineering Applications of Artificial Intelligence} (Elsevier; JCR Q1, Scopus-indexed; HEC HJRS category to be confirmed at the time of submission).
+\emph{Why it fits:} it published the LightCDC paper we reproduce, and its scope covers applied AI judged for real engineering use.
+
+\textbf{Draft abstract (about 150 words).}
+LightCDC is a ShuffleNetV2-based model that separates damaged from non-damaged crop photographs. Its authors reported 89.44\% accuracy on the Crop Damage Classification (CDC) benchmark from a single run. We re-ran the released code with five seeds and obtained 87.77\,$\pm$\,0.26\%, which is 6.5 standard deviations below the reported value. Training from scratch, the setting the paper labels as best, gave only 86.37\,$\pm$\,0.85\%. Under one shared protocol, LightCDC still beat four other lightweight backbones by 1.0 to 6.7 points, at 0.05 GMACs per image. In contrast, removing, relabelling or down-weighting the training images flagged by Confident Learning gave no gain over removing the same number at random. In blind audits, the auditor disagreed with 63.5\% of the 52 flagged test labels. However, the auditor also disagreed with 23.1\% of matched unflagged labels. Moreover, the flagged images hold about one fifth of every model's errors. Differences of about one point on CDC therefore cannot be resolved from single runs on the current test labels.
+
+\textbf{Contributions (each tied to its evidence in the Results and Discussion section).}
+\begin{enumerate}[label=C\arabic*.]
+\item The released code does not reach the reported 89.44\%. It gives 87.77\,$\pm$\,0.26\% over five seeds (6.5 SD below), and 86.37\,$\pm$\,0.85\% from scratch. \hfill (Table 2, Fig.\ 1)
+\item Under a shared protocol, LightCDC is the most accurate of five lightweight models. It is about one point above its own backbone with a linear head, at the same 0.052 GMACs. \hfill (Table 3, Fig.\ 1)
+\item Cleaning the training labels with Confident Learning does not help. Removal, relabelling and down-weighting are no better than removing the same number of images at random. \hfill (Table 6, Fig.\ 3)
+\item Flagged images are 2.6--2.8 times more likely to carry a disputed label (blind audit: 55.3\% vs.\ 21.1\% train, 63.5\% vs.\ 23.1\% test). Moreover, the 52 flagged test images hold about 21\% of every model's errors. \hfill (Table 7)
+\end{enumerate}
+
+\textbf{Planned structure.} 1 Introduction; 2 Related work (lightweight crop-damage classifiers; reproducibility and label noise in benchmarks); 3 Data and methods (CDC data, LightCDC and comparison models, training protocol, Confident Learning, blind audit protocol); 4 Results and discussion (this deliverable); 5 Conclusion.
+
+\textbf{Before submission.} Add a second, independent rater to the blind audits and write the labelling rule before auditing; add inference-latency measurements; repeat the main comparison over several train/validation splits; ask the original authors for their trained weights.
+
+\textbf{Repository.} \url{https://github.com/<your-username>/cdc-lightcdc-reproduction} (release \texttt{d3-final})
+\end{document}

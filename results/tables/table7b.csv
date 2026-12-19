@@ -1,0 +1,10 @@
+quantity,value
+test images flagged by CL,52
+baseline errors per seed (mean),244.6
+of which on flagged images,52.0
+share of errors on flagged (%),21.3
+official test accuracy (mean),87.77
+flagged-only correction at audit rate,89.42 (89.07-89.73)
+"flagged-only correction, all flags wrong",90.37
+estimated wrong test labels (notebook 7.8),382 (246-637)
+estimated wrong train labels (notebook 7.4),4865 (3345-6957)

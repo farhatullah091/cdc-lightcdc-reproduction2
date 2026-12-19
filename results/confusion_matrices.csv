@@ -1,0 +1,4 @@
+run,true_damaged_pred_damaged,true_damaged_pred_non_damaged,true_non_damaged_pred_damaged,true_non_damaged_pred_non_damaged,source
+"Paper, LightCDC",879,121,91,909,"Islam et al. 2025, Fig. 6D"
+"Frozen, val. acc. rule (seed 42)",914,86,158,842,notebook cell 36 (single run)
+"Frozen, 6k images, 5 ep. (seed 42)",891,109,140,860,notebook cell 21 (single run)

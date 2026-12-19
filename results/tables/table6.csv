@@ -1,0 +1,8 @@
+condition,accuracy,delta vs baseline (paired),paired p
+Baseline (all labels),87.77 +/- 0.26,,
+"Remove all flagged (1,168)",87.85 +/- 0.15,+0.08,0.55
+"Random removal (1,168)",88.21 +/- 0.41,+0.44,0.17
+Remove strong flags (330),88.02 +/- 0.29,+0.25,0.14
+Random removal (330),88.26 +/- 0.25,+0.49,0.0014
+Relabel strong flags (330),87.98 +/- 0.46,+0.21,0.12
+Down-weight flagged (w=0.3),87.78 +/- 0.30,+0.01,0.89

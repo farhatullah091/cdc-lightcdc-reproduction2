@@ -1,0 +1,6 @@
+seed,true_damaged_pred_damaged,true_damaged_pred_non_damaged,true_non_damaged_pred_damaged,true_non_damaged_pred_non_damaged,source_cell
+1,890,110,135,865,41
+2,870,130,115,885,41
+3,904,96,140,860,41
+4,882,118,130,870,41
+5,904,96,153,847,41

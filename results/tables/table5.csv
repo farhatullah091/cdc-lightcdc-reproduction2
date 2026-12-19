@@ -1,0 +1,9 @@
+run,accuracy,recall damaged,recall non-damaged,ND->D,D->ND
+"Paper, LightCDC (single run)",89.4,87.9,90.9,91.0,121.0
+"LightCDC (frozen), seed 1",87.75,89.0,86.5,135.0,110.0
+"LightCDC (frozen), seed 2",87.75,87.0,88.5,115.0,130.0
+"LightCDC (frozen), seed 3",88.2,90.4,86.0,140.0,96.0
+"LightCDC (frozen), seed 4",87.6,88.2,87.0,130.0,118.0
+"LightCDC (frozen), seed 5",87.55,90.4,84.7,153.0,96.0
+"LightCDC (frozen), mean",87.77,89.0,86.54,134.6,110.0
+"LightCDC (frozen), SD",0.26,1.46,1.39,13.9,14.63
